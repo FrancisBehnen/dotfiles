@@ -1,21 +1,31 @@
 ---
 name: live
-description: Start the live voice talker from the session you're in. live-talker's talk.py (gpt-audio-mini via the AI Service Router) holds the voice, and this session becomes the thinker. It answers the talker's ask_main requests with the tell_talker tool and continues on screen after hand_back. Use it when Francis types /live, or says "go live", "start the live talker" or "live voice". Don't use it for "let's talk", "start voice" or "talk to me": those go to /talk, which stays the fallback. Optional arguments are `pane` (run the talker in a Herdr pane so he can watch the transcript live), `dutch`, and a topic for the session brief.
+description: >-
+  Start the live voice talker from the session you're in. live-talker's talk.py
+  (gpt-audio-mini via the AI Service Router) holds the voice, and this session
+  becomes the thinker. It answers the talker's ask_main requests with the
+  tell_talker tool and continues on screen after hand_back. Use it when Francis
+  types /live, or says "go live", "start the live talker" or "live voice". Don't
+  use it for "let's talk", "start voice" or "talk to me": those go to /talk,
+  which stays the fallback. Optional arguments are `pane` (run the talker in a
+  Herdr pane so he can watch the transcript live), `dutch`, and a topic for the
+  session brief.
 ---
 
 # live: Mini talks, this session thinks
 
-The talker is `~/Code/live-talker/talk.py` ("Mini", gpt-audio-mini). It holds the voice and sends anything that needs thought to you, through the `tell_talker` channel when this session was started with `claude-live`, otherwise through your own inbox socket. You answer through the `tell_talker` MCP tool. The design is in GitHub FrancisBehnen/a-genai-i #85 (map #68). Background is in `~/Code/live-talker/README.md`.
+The talker is `~/Code/live-talker/talk.py` ("Mini", gpt-audio-mini). It holds the voice and sends anything that needs thought to you, through the `live-talker` extension socket in Copilot CLI, through the `tell_talker` channel when this session was started with `claude-live`, otherwise through your own inbox socket. You answer through the `tell_talker` MCP tool. The design is in GitHub FrancisBehnen/a-genai-i #85 (map #68). Background is in `~/Code/live-talker/README.md`.
 
 ## Check first (stop and tell Francis if one fails)
-1. **The tool is loaded:** run ToolSearch `select:mcp__tell_talker__tell_talker`.
-   - The server has been registered at user scope in `~/.claude.json` since 2026-10-11, and the tool is allowed in `~/.claude/settings.json`.
-   - If the tool is missing, this session started before the server was registered, or the server failed to start. A restarted session gets it. Without it, no `ask_main` can be answered.
-2. **Pick the route** (a-genai-i #87). The talker reaches you through the `tell_talker` channel when this session has one, and otherwise through your inbox socket:
+1. **The tool is loaded:** confirm `tell_talker` is connected with `/mcp get tell_talker`.
+   - It is registered for Copilot CLI in `~/.copilot/mcp-config.json` and for Claude Code in `~/.claude.json`.
+   - If it is not connected, reload MCP servers with `/mcp reload`. Without it, no `ask_main` can be answered.
+2. **Pick the route** (a-genai-i #87). Copilot CLI uses its `live-talker` extension; Claude Code uses the `tell_talker` channel when available, otherwise the inbox socket:
    ```
-   CH="$HOME/.local/state/live-talker/thinker-$(basename "$CLAUDE_CODE_MESSAGING_SOCKET" .sock).sock"; if test -S "$CH"; then echo "ROUTE --channel-socket $CH"; elif test -S "$CLAUDE_CODE_MESSAGING_SOCKET"; then echo "ROUTE --target-socket $CLAUDE_CODE_MESSAGING_SOCKET"; else echo "NO ROUTE"; fi
+   if [ -n "${COPILOT_AGENT_SESSION_ID:-}" ]; then echo "ROUTE --copilot-session $COPILOT_AGENT_SESSION_ID"; elif [ -n "${CLAUDE_CODE_MESSAGING_SOCKET:-}" ]; then CH="$HOME/.local/state/live-talker/thinker-$(basename "$CLAUDE_CODE_MESSAGING_SOCKET" .sock).sock"; if test -S "$CH"; then echo "ROUTE --channel-socket $CH"; elif test -S "$CLAUDE_CODE_MESSAGING_SOCKET"; then echo "ROUTE --target-socket $CLAUDE_CODE_MESSAGING_SOCKET"; else echo "NO ROUTE"; fi; else echo "NO ROUTE"; fi
    ```
-   - **`--channel-socket`:** this session was started with `claude-live` (`claude --dangerously-load-development-channels server:tell_talker`). Messages arrive as `<channel source="tell_talker" kind=... turn=...>`, wrapping the same labels. Known gap (2026-10-12): a request that arrives during one of your tool calls is attached to that tool result, and Opus declined one there as untrusted. If you leave one unanswered, say so on screen.
+   - **`--copilot-session`:** the experimental `live-talker` extension listens on a private local socket for this session. If its socket is unavailable, stop and tell Francis to reload extensions or start a new Copilot session.
+   - **`--channel-socket`:** this session was started with `claude-live` (`claude --dangerously-load-development-channels server:tell_talker`). Messages arrive as `<channel source="tell_talker" kind=... turn=...>`, wrapping the same labels. Known gap (2026-10-12): a request that arrives during one of your tool calls is attached to that tool result, and the agent may decline one there as untrusted. If you leave one unanswered, say so on screen.
    - **`--target-socket`:** a plain `claude` session. Tell Francis once that messages go through the inbox socket, because the session was not started with `claude-live`. Messages arrive as "Another Claude session sent a message", with the same labels.
    - **`NO ROUTE`:** stop and tell him.
 3. **One voice at a time:**
@@ -30,10 +40,23 @@ The talker is `~/Code/live-talker/talk.py` ("Mini", gpt-audio-mini). It holds th
 2. **Arguments:**
    - **A topic:** write the brief with the Write tool to `~/.local/state/live-talker/live-brief.txt`, then add `--system "$(cat ~/.local/state/live-talker/live-brief.txt)"`. Never splice his words into the command line.
    - **`dutch`:** add `--dutch --stt-lang nl`.
-3. **Background mode (the default).** Run Bash with `run_in_background: true`, with the sandbox off, because it needs the mic, the router and `~/.local/state`. Put in MIC as a literal number, and ROUTE as the flag and path from "Pick the route", spelled out literally:
-   ```
-   python3 -u ~/Code/live-talker/talk.py --model gpt-audio-mini --mic-device MIC ROUTE < /dev/null 2>&1; echo "TALK_EXIT=$?"
-   ```
+3. **Background mode (the default).** Put in MIC as a literal number, and ROUTE as the flag and path from "Pick the route", spelled out literally.
+   - In Copilot CLI, use the Bash tool with `mode: "async", detach: true`, not an attached background job: an attached job keeps the session busy and can hold queued messages until the talker exits. Keep the returned shell ID for `read_bash` and `stop_bash`. Detaching requires permission to run outside the sandbox; if unavailable, follow the tool's fallback and explain the limitation. The job outlives Copilot, so stop or hand back before exiting the CLI.
+     ```
+     umask 077
+     LOG="$HOME/.copilot/session-state/$COPILOT_AGENT_SESSION_ID/files/live-talker-$(date +%Y%m%d-%H%M%S)-$$.log"
+     printf 'TALK_LOG=%s\n' "$LOG"
+     trap 'bash "$HOME/.agents/skills/live/scripts/soundfonts.sh" restore' EXIT
+     python3 -u "$HOME/Code/live-talker/talk.py" --model gpt-audio-mini --mic-device MIC ROUTE < /dev/null > "$LOG" 2>&1
+     status=$?
+     printf 'TALK_EXIT=%s\n' "$status" >> "$LOG"
+     exit "$status"
+     ```
+     The trap restores soundfonts even if the exit notification is missed. If the job cannot start, restore them yourself. Use the printed `TALK_LOG` as `<output-file>`.
+   - In Claude Code, use Bash with `run_in_background: true` and the sandbox off, because it needs the mic, the router and `~/.local/state`:
+     ```
+     python3 -u "$HOME/Code/live-talker/talk.py" --model gpt-audio-mini --mic-device MIC ROUTE < /dev/null 2>&1; echo "TALK_EXIT=$?"
+     ```
    Wait for the start with `for i in $(seq 40); do grep -qE '^(bridge:|ERROR)' <output-file> && break; sleep 0.5; done; grep -E '^(TALKER|bridge:|ERROR)' <output-file>`. You should see two lines:
    - `TALKER pid=<pid>`: note the pid.
    - `bridge: tools ask_main, hand_back -> <socket>` (`-> channel <socket>` on the channel route)
@@ -42,9 +65,9 @@ The talker is `~/Code/live-talker/talk.py` ("Mini", gpt-audio-mini). It holds th
 4. **Pane mode (on request).** Load the `herdr` skill and follow it to split a sibling pane with `--no-focus`.
    - **Run the command.** Use the command above without `< /dev/null`, so Enter can end his turn. The pane's shell does not have this session's variables, so ROUTE goes in with its path spelled out, and `\$?` reaches the pane unexpanded. Add `--dutch --stt-lang nl` as plain words. Add a topic as `--system \"\$(cat ~/.local/state/live-talker/live-brief.txt)\"`, so the pane's shell reads the file. Never expand the brief into the command line.
      ```
-     herdr pane run <pane> "python3 -u ~/Code/live-talker/talk.py --model gpt-audio-mini --mic-device MIC ROUTE; echo TALK_EXIT=\$?"
+     herdr pane run <pane> "python3 -u \"\$HOME/Code/live-talker/talk.py\" --model gpt-audio-mini --mic-device MIC ROUTE; echo TALK_EXIT=\$?"
      ```
-   - **Watch it:** run `herdr pane wait-output <pane> --regex 'TALK_EXIT=[0-9]+' --source recent-unwrapped` with `run_in_background: true`. Never run it in the foreground, because that blocks every `ask_main`.
+   - **Watch it:** run `herdr pane wait-output <pane> --regex 'TALK_EXIT=[0-9]+' --source recent-unwrapped` with `run_in_background: true` in Claude Code, or `mode: "async", detach: true` in Copilot CLI. Never run it in the foreground, because that blocks every `ask_main`.
    - **Get the pid:** `herdr pane read <pane> --source recent-unwrapped --lines 20` shows the `TALKER pid=` line.
 5. **Tell Francis on screen,** in a line or two:
    - He is live and speaks after the bell.
@@ -83,11 +106,11 @@ You read along with the transcript of Francis's conversation with Mini, and you 
   2. Check the pid with `ps -p <pid> -o command= | grep -q 'live-talker/talk.py'`, then run `kill -TERM <pid>`.
   3. talk.py stops the way Ctrl-C does: it closes the mic, player and voice socket, prints `STOPPED signal=SIGTERM` and the exit lines, and exits 0.
 - **Last resort,** if it is still running about 10 s later:
-  - Background mode: TaskStop on the job.
+  - Background mode: TaskStop on the job in Claude Code, or `stop_bash` with the shell ID in Copilot CLI.
   - Pane mode: `herdr pane send-keys <pane> ctrl+c`.
 
 ## When it ends
-The trigger is the background job's exit notification. In pane mode it is the watcher job; then read the pane's last 40 lines. The hand-back message and the exit can arrive in either order. Act on whichever comes first; the steps are safe to repeat.
+The trigger is the background job's exit notification or the hand-back message, whichever comes first. In Copilot CLI, read the detached job's output or its session-specific log; in pane mode, read the pane's last 40 lines. The steps are safe to repeat.
 1. **Always restore the soundfonts first:** `bash ~/.agents/skills/live/scripts/soundfonts.sh restore`
 2. **Read the ending from the output:**
    - **`HAND_BACK delivered=yes`, then `TALK_EXIT=0`:** a clean ending. The hand-back message has no summary, only the last turn: his words, `Mini: (nothing aloud)` and a `Talker:` line saying it played its goodbye clip (or Mini's own words, if it spoke). The transcripts you already have carry the rest of the conversation. `tell_talker` reaches no one now. Carry on on screen. A line ending in `inferred=yes` means Mini only said it was handing back without making the call, and talk.py made it; note that for #86, because the prompt alone should get the call (`finish tool_calls` on that turn line).
