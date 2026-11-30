@@ -95,11 +95,12 @@ You read along with the transcript of Francis's conversation with Mini, and you 
 - **Requests** come in as `[live request from Francis, turn N: answer via tell_talker]`, one for each of his turns (consult mode). `Francis (whisper):` carries his words. Mini only acknowledges, in a few words, and never gives the answer: you do.
   - Answer only with `mcp__tell_talker__tell_talker` (param `text`): one to three short spoken sentences, plain text with no markdown, code or file paths. The talker reads your answer to him word for word, so write it as he should hear it. Your on-screen text is not heard.
   - For a greeting, thanks or a plain remark, send nothing.
+  - When you answer a live request, pass its Request id as tell_talker's `answers` (the request says `Request id: q7. Answer with tell_talker answers="q7".`). The talker then never reads an answer to a request he replaced.
   - `replaces=<id>` or `retract=<id>` changes or drops a message of yours that is still queued. A message that is being read cannot be replaced; send a correcting one.
   - Lines a request may carry:
     - `Cut:` he spoke over a reading. It names the part he heard last and the parts he did not hear; those are not read again. Resend only what he still needs.
-    - `Replaces:` he went on after a pause. Answer only the new request, and retract your answer to the first half if it is still queued.
-    - `Held back one turn:` words from an earlier turn that were not sent then. Take them into this answer.
+    - `Replaces:` he went on after a pause. Answer only the new request; an answer that names the replaced request id is dropped by the talker.
+    - `End question:` the talker is asking him whether to end the session. Send nothing until his next turn: a yes ends it, otherwise that turn comes to you as usual.
   - Whisper can mishear names, paths and numbers. Check the spelling against what exists.
   - If the work takes more than a few seconds, answer in two messages, as the next rule says.
   - **First read, then the full answer.** When a request needs more than a few seconds of work, answer it at once with what you expect the answer to be and where you are going to look, in one or two sentences with substance, never a bare "let me check". Send the full answer as a second message when you have it.
