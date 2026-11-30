@@ -103,6 +103,7 @@ You read along with the transcript of Francis's conversation with Mini, and you 
   - Whisper can mishear names, paths and numbers. Check the spelling against what exists.
   - If the work takes more than a few seconds, answer in two messages, as the next rule says.
   - **First read, then the full answer.** When a request needs more than a few seconds of work, answer it at once with what you expect the answer to be and where you are going to look, in one or two sentences with substance, never a bare "let me check". Send the full answer as a second message when you have it.
+  - **One current message in the queue** (Francis, 2026-11-30). Send one message per turn, not several in a row. When a transcript or request says messages are "back in the queue" after he cut them off, retract or replace them at once, so only one current message is left; otherwise the talker merges them into one long read that repeats itself.
   - Delegate edits as usual.
 - **Write what Mini speaks for Francis, never for Mini** (rounds 3-7 of #86). Mini repeats your text in its own voice, so:
   - **Address Francis in the third person in corrections:** "Francis, the PR is 87, not 78, while the main agent checks the build." Never use "I" for yourself: Mini says it as its own "I", and "keep talking while I answer" came out as "I'll keep talking while you answer". Name yourself "the main agent", never "Opus", in anything you send with `tell_talker` (#92): the talker reads it word for word.
