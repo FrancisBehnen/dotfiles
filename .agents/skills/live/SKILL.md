@@ -131,11 +131,21 @@ The trigger is the background job's exit notification or the hand-back message, 
    - **`history with relays as tool results refused`** anywhere in the output: the router did not accept your unprompted messages as an `ask_main` result in Mini's history, so they went there in the user role from then on. Note that for #86.
    - **`RELAY_UNVOICED <i>/<n> (<kind>): <text>`:** a message you sent was still queued when the session ended, so Francis never heard it. The hand-back message (or a transcript ending in `Stopped: ...`) lists it too, as `Not voiced, the session ended first: ...`. Tell him on screen if it still matters.
    - **`BUDGET_STOP session|month ...`, then `TALK_EXIT=3`:** a cap was hit (EUR 5 per session, EUR 100 per month). Offer `/talk` as the fallback.
-   - **`ERROR: ...`, then `TALK_EXIT=1`:** report the line. Typical causes are another talker already listening, the mic capture ending (wrong `--mic-device` or no microphone permission), or a router error.
+   - **`ERROR: ...`, then `TALK_EXIT=1`:** report the line. Typical causes are another talker already listening, the mic capture ending (wrong `--mic-device` or no microphone permission), or a router or network error (`URLError`, `Network is unreachable`).
 3. **Report on screen in a few lines:**
    - How it ended.
    - Turns and spend, from the `bye.` line.
    - Euros per hour against the EUR 1/h bar, from `BUDGET_RATE` (`over_bar=`).
    - The `PLAYER` line only if `underruns` or `respawns` is above 0.
    - Read Francis the `voice checks: …` line in full (he wants the resources the voice check used).
-   Then continue the work.
+   Then continue the work, or restart first if step 4 applies.
+4. **Restart after an unplanned end** (Francis, 2026-11-25). He may be on his AirPods with the laptop closed in his backpack, unable to type or read the screen, so don't wait for him: restart the talker yourself.
+   - **Unplanned:** an `ERROR:` exit, or a crash (any other non-zero `TALK_EXIT`, or no `TALK_EXIT` at all).
+   - **Planned, no restart:** a clean hand-back, a stop he asked for (`STOPPED`), `BUDGET_STOP`, and `ERROR: ... another talker is listening`.
+   - **Network error:** wait in the background until the router answers again, never with a foreground sleep: Bash with `run_in_background: true` (Copilot CLI: `mode: "async", detach: true`), or a Monitor until-loop. Any HTTP reply counts. Give up after 30 minutes:
+     `for i in $(seq 120); do curl -s -o /dev/null -m 5 https://ai-service-router.self-service-gen-ai.aws-tst.cool.blue/router && { echo NET_BACK; exit 0; }; sleep 15; done; echo NET_GIVEUP`
+   - **Mic error:** re-run "Find the mic" first, because the AirPods index may change. If he was on the AirPods and they are gone, poll for them the same way, with the same 30 minutes.
+   - **Restart** with "Start" steps 1 and 3 (or 4 in pane mode): the same MIC (re-detected after a mic error), ROUTE and flags (`--dutch --stt-lang nl`, the same brief file).
+   - **Log every attempt on screen** in one line: attempt number, cause, how long you waited, the mic, and the result (`TALKER pid=` or the new `ERROR:` line).
+   - **Once it is back,** send one `tell_talker` message saying the voice session dropped and why, in a sentence. Then resend each `RELAY_UNVOICED` text with `tell_talker`, so he hears what never reached him. The relay queue reads them once he is at the mic.
+   - **Give up** after `NET_GIVEUP`, a mic still missing after 30 minutes, or three restarts in a row that end with an error within a minute. Then keep soundfonts restored, put on screen what dropped and every unvoiced text, and stop retrying: he restarts with `/live`.
