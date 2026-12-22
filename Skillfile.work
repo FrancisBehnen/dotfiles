@@ -3,4 +3,4 @@
 # Same format as Skillfile. Read by install_agent_skills() in scripts/setup.sh
 # only when the machine profile (~/.config/dotfiles/profile) is "work".
 
-gleanwork/glean-cli -g -y
+gleanwork/glean-cli --skill glean-cli -g -y

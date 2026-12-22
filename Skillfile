@@ -7,6 +7,10 @@
 #               so a line may carry flags (e.g. `owner/repo --copy`).
 #               Every entry must include `-g -y`: setup.sh is non-interactive,
 #               and without these flags installs may prompt/cancel or use project scope.
+#               Every entry must also name its skills: `--skill a b c`. With `-y` and
+#               no `--skill` the CLI installs EVERY skill in the repo (tested
+#               2026-12-22: 39 from mattpocock/skills), and same-named skills from two
+#               repos overwrite each other.
 # Update all:   bunx skills update -g   (keep -g: run from ~ the default scope is
 #               "project", which updates only ~/skills-lock.json)
 # List:         bunx skills ls -g
@@ -30,13 +34,16 @@
 #     dotfiles-private), not here — same split as Pluginfile/Pluginfile.private.
 #     setup.sh reads both.
 
-https://github.com/DitisAlex/agent-skills/tree/add-ai-service-router-migration-skill -g -y
-knowsuchagency/mcp2cli -g -y
-mattpocock/skills -g -y
-herdrdev/herdr -g -y
+https://github.com/DitisAlex/agent-skills/tree/add-ai-service-router-migration-skill --skill ai-service-router-migration -g -y
+knowsuchagency/mcp2cli --skill mcp2cli -g -y
+mattpocock/skills --skill ask-matt code-review codebase-design diagnosing-bugs domain-modeling grill-me grill-with-docs grilling handoff implement improve-codebase-architecture prototype research setup-matt-pocock-skills tdd teach to-spec to-tickets triage wayfinder -g -y
+herdrdev/herdr --skill herdr -g -y
 # json-canvas + obsidian-cli (claude-obsidian plugin covers only defuddle/bases/markdown)
-kepano/obsidian-skills -g -y
+kepano/obsidian-skills --skill json-canvas obsidian-cli -g -y
 vercel-labs/skills --skill find-skills -g -y
+# design: diagram craft and geometry checks; keyboard, focus and motion review (2026-12-10)
+cathrynlavery/diagram-design --skill diagram-design -g -y
+jakubkrehel/skills --skill better-accessibility -g -y
 #
 # Work-only skills (glean-cli, ...) go in Skillfile.work, read only on a work machine.
 # The plannotator core skills and twg-* skills are written by their CLIs (CLIfile /
