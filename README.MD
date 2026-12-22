@@ -248,7 +248,7 @@ This repo supports multiple coding agents. Each agent's config is tracked separa
 ### Claude Code
 
 The repo tracks Claude Code's portable configuration:
-- `.claude/settings.json` — model, plugins, effort level, statusline, permissions
+- `.claude/settings.json` — model, plugins, effort level, statusline, permissions (tracked in the private dotfiles repo)
 - `.claude/settings.local.json` — project-specific permissions
 - `.claude/statusline.sh` — custom statusline script
 
@@ -509,7 +509,7 @@ See [Adding Other Agents](#adding-other-agents) for the general pattern.
 
 ```
 .claude/                     # Claude Code configuration
-  settings.json              # Model, plugins, permissions, statusline
+  settings.json              # Model, plugins, permissions, statusline (private repo)
   settings.local.json        # Project-specific permissions
   statusline.sh              # Custom statusline script
 .gitconfig                   # Git user config + credential helpers

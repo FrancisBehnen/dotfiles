@@ -34,7 +34,7 @@ support_and_preference_files_to_migrate/  — App preference files + link script
 
 ## Multi-Agent Support
 
-- **Claude Code:** Config tracked in `.claude/` (settings.json, settings.local.json, statusline.sh)
+- **Claude Code:** Config tracked in `.claude/` (settings.local.json, statusline.sh); settings.json is tracked in the private repo
 - **GitHub Copilot CLI:** Installed via the native `copilot` CLI installer. `scripts/setup.sh` also accepts an existing legacy `gh copilot` install.
 - **Other agents:** See "Adding Other Agents" in README.MD for the pattern
 

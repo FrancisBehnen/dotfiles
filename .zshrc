@@ -141,13 +141,13 @@ alias config-private='/usr/bin/git --git-dir=$HOME/.dotfiles-private/ --work-tre
 
 # Commit & push BOTH dotfiles repos in one go.
 # Public: stages tracked changes only (new files stay opt-in — that's the leak guardrail).
-# Private: force-re-adds its owned paths, so newly-created project memory is captured.
+# Private: stages tracked changes, and force-re-adds its owned paths so newly-created project memory is captured.
 config-sync() {
   local msg="${1:-dotfiles sync}"
   echo "→ public dotfiles"
   config add -u && config commit -m "$msg" && config push
   echo "→ private dotfiles"
-  config-private add -f "$HOME/.claude/CLAUDE.private.md" "$HOME/.claude/DOTFILES-PRIVATE.md" \
+  config-private add -u && config-private add -f "$HOME/.claude/CLAUDE.private.md" "$HOME/.claude/DOTFILES-PRIVATE.md" \
     "$HOME/.claude/.guardrail/pre-commit" "$HOME"/.claude/projects/*/memory \
     && config-private commit -m "$msg" && config-private push
 }
