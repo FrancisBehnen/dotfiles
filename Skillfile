@@ -34,7 +34,6 @@
 #     dotfiles-private), not here — same split as Pluginfile/Pluginfile.private.
 #     setup.sh reads both.
 
-https://github.com/DitisAlex/agent-skills/tree/add-ai-service-router-migration-skill --skill ai-service-router-migration -g -y
 knowsuchagency/mcp2cli --skill mcp2cli -g -y
 mattpocock/skills --skill ask-matt code-review codebase-design diagnosing-bugs domain-modeling grill-me grill-with-docs grilling handoff implement improve-codebase-architecture prototype research setup-matt-pocock-skills tdd teach to-spec to-tickets triage wayfinder -g -y
 herdrdev/herdr --skill herdr -g -y

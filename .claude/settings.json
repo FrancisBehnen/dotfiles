@@ -94,7 +94,6 @@
   },
   "model": "opus",
   "skillOverrides": {
-    "ai-service-router-migration": "off",
     "code-review": "off",
     "diagnosing-bugs": "off",
     "end-to-end-analytics-pipeline": "off",
